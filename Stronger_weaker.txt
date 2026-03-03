@@ -1,0 +1,59 @@
+import yfinance as yf
+import pandas as pd
+
+# Function to fetch historical financial data from Yahoo Finance
+def get_historical_data(ticker, start_date="2015-01-01", end_date="2024-07-01"):
+    stock = yf.Ticker(ticker)
+    # Fetch historical financial data (e.g., Revenue, EPS)
+    hist = stock.history(start=start_date, end=end_date)
+    info = stock.info
+    return {
+        'Revenue Growth': info.get('revenueGrowth', 0),
+        'EPS Growth': info.get('earningsGrowth', 0),
+        'ROE': info.get('returnOnEquity', 0),
+        'D/E Ratio': info.get('debtToEquity', 0),
+        'Market Value': info.get('marketCap', 0),
+        '5-Year EPS Growth': info.get('fiveYearAvgEarningsGrowth', 0),
+        'Ticker': ticker
+    }
+
+# List of companies (the target company and peers)
+companies = ['INFY.NS', 'WIPRO.NS', 'HCLTECH.NS','PERSISTENT.NS']  # Replace with the actual tickers
+Which company stronger or weaker on bases past data with peers company
+
+
+
+
+# Create a DataFrame to store historical data for each company
+company_data = []
+
+for ticker in companies:
+    data = get_historical_data(ticker)
+    company_data.append(data)
+
+# Convert the list of data into a DataFrame
+df = pd.DataFrame(company_data)
+
+# Calculate peer averages
+peer_averages = df.drop(columns=['Ticker']).mean()
+
+# Function to compare company performance over time with peers
+def compare_growth_to_peers(row, peer_averages):
+    score = 0
+    # Compare each growth metric to the peer average, give points if above peer average
+    score += 1 if row['Revenue Growth'] > peer_averages['Revenue Growth'] else 0
+    score += 1 if row['EPS Growth'] > peer_averages['EPS Growth'] else 0
+    score += 1 if row['ROE'] > peer_averages['ROE'] else 0
+    score += 1 if row['D/E Ratio'] < peer_averages['D/E Ratio'] else 0  # Lower D/E Ratio is better
+    score += 1 if row['5-Year EPS Growth'] > peer_averages['5-Year EPS Growth'] else 0
+    score += 1 if row['Market Value'] > peer_averages['Market Value'] else 0
+    return score
+
+# Apply the comparison function to each company
+df['Score'] = df.apply(lambda row: compare_growth_to_peers(row, peer_averages), axis=1)
+
+# Define a threshold to decide if the company is getting stronger or not
+df['Strength'] = df['Score'].apply(lambda x: 'Stronger' if x > (len(peer_averages) / 2) else 'Weaker')
+
+# Display results
+print(df[['Ticker', 'Score', 'Strength']])

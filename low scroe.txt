@@ -1,0 +1,47 @@
+Low score means good company on present data range 
+
+
+
+import yfinance as yf
+import pandas as pd
+
+# Define the company tickers you want to compare
+companies = ['INFY.NS', 'WIPRO.NS', 'HCLTECH.NS']  # Example tickers (Apple, Microsoft, Google)
+
+# Function to get financial data
+def get_financial_data(ticker):
+    stock = yf.Ticker(ticker)
+    financial_data = {
+        'Company': ticker,
+        'P/E Ratio': stock.info.get('trailingPE', None),
+        'P/B Ratio': stock.info.get('priceToBook', None),
+        'ROE (%)': stock.info.get('returnOnEquity', None) * 100 if stock.info.get('returnOnEquity', None) else None,
+        'D/E Ratio': stock.info.get('debtToEquity', None),
+        'EPS': stock.info.get('trailingEps', None)
+    }
+    return financial_data
+
+# Collect data for each company
+financials = [get_financial_data(company) for company in companies]
+
+# Create a DataFrame to organize the data
+df = pd.DataFrame(financials)
+
+# Calculate the rankings based on the P/E Ratio, P/B Ratio, ROE, D/E Ratio, and EPS
+# Lower P/E and P/B ratios are better, higher ROE and EPS are better, and lower D/E ratio is better
+
+df['P/E Rank'] = df['P/E Ratio'].rank(ascending=True)
+df['P/B Rank'] = df['P/B Ratio'].rank(ascending=True)
+df['ROE Rank'] = df['ROE (%)'].rank(ascending=False)
+df['D/E Rank'] = df['D/E Ratio'].rank(ascending=True)
+df['EPS Rank'] = df['EPS'].rank(ascending=False)
+ 
+
+# Average rank across all metrics
+df['Average Rank'] = df[['P/E Rank', 'P/B Rank', 'ROE Rank', 'D/E Rank', 'EPS Rank']].mean(axis=1)
+
+# Sort by the average rank (lowest rank is better)
+df = df.sort_values('Average Rank')
+
+# Display the results
+print(df[['Company', 'P/E Ratio', 'P/B Ratio', 'ROE (%)', 'D/E Ratio', 'EPS', 'Average Rank']])

@@ -1,0 +1,60 @@
+import yfinance as yf
+import pandas as pd
+from sklearn.preprocessing import MinMaxScaler
+
+# Function to fetch financial data from Yahoo Finance
+def get_stock_data(ticker):
+    stock = yf.Ticker(ticker)
+    # Fetch relevant financial data
+    info = stock.info
+    return {
+        'Revenue Growth': info.get('revenueGrowth', 0),
+        'EPS': info.get('trailingEps', 0),
+        'P/E Ratio': info.get('trailingPE', 0),
+        'D/E Ratio': info.get('debtToEquity', 0),
+        'ROE': info.get('returnOnEquity', 0),
+        'Market Value': info.get('marketCap', 0)
+    }
+
+# List of company tickers (including the company and its peers)
+companies = ['INFY.NS', 'WIPRO.NS', 'HCLTECH.NS','PERSISTENT.NS']  # Replace with actual tickers of the company and its peers
+
+Give score on bases of present 1 year data 
+higher scroe mean good company based on ratio
+ 
+
+
+# Create a DataFrame to store company data
+company_data = []
+
+for ticker in companies:
+    data = get_stock_data(ticker)
+    data['Company'] = ticker
+    company_data.append(data)
+
+# Convert list of data to DataFrame
+df = pd.DataFrame(company_data)
+
+# Exclude the 'Company' column when calculating peer group averages
+peer_averages = df.drop(columns=['Company']).mean()
+
+# Function to compare company to peers and calculate score
+def compare_to_peers(row, peer_averages):
+    score = 0
+    # Compare each metric to the peer average and assign points if above peer average
+    score += 1 if row['Revenue Growth'] > peer_averages['Revenue Growth'] else 0
+    score += 1 if row['EPS'] > peer_averages['EPS'] else 0
+    score += 1 if row['P/E Ratio'] < peer_averages['P/E Ratio'] else 0  # Lower P/E is better
+    score += 1 if row['D/E Ratio'] < peer_averages['D/E Ratio'] else 0  # Lower D/E is better
+    score += 1 if row['ROE'] > peer_averages['ROE'] else 0
+    score += 1 if row['Market Value'] > peer_averages['Market Value'] else 0
+    return score
+
+# Apply the comparison function to each company and assign scores
+df['Score'] = df.apply(lambda row: compare_to_peers(row, peer_averages), axis=1)
+
+# Classify performance as 'Good' or 'Bad' based on the score
+df['Performance'] = df['Score'].apply(lambda x: 'Good' if x > (len(peer_averages) / 2) else 'Bad')
+
+# Display the results
+print(df[['Company', 'Score', 'Performance']])
